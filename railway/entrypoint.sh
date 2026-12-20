@@ -29,13 +29,29 @@ if [ -n "${LOGTO_MEMORY_LOG_SECONDS:-}" ] && [ -r /sys/fs/cgroup/memory.stat ]; 
   done) &
 fi
 
+# Node sizes its heap by the machine, not by what Logto needs, and collects garbage late: under
+# sign-in load Logto's memory climbed past 1.2 GB with no limit, and at a 0.5 GB limit it filled
+# the container until Railway throttled it and restarted it. A heap of 40% of the service's memory
+# (176 MB to 1 GB; 512 MB with no limit) kept it at about 0.3 GB at 0.5 GB with the same throughput.
+# LOGTO_HEAP_MB sets it by hand.
+heap=${LOGTO_HEAP_MB:-}
+if [ -z "$heap" ]; then
+  limit=$(cat /sys/fs/cgroup/memory.max 2>/dev/null || echo max)
+  case "$limit" in
+    ''|max) heap=512 ;;
+    *) heap=$(( limit / 1048576 * 2 / 5 )); [ "$heap" -lt 176 ] && heap=176; [ "$heap" -gt 1024 ] && heap=1024 ;;
+  esac
+fi
+logto_node_options="--max-old-space-size=$heap ${NODE_OPTIONS:-}"
+echo "[railway] Logto heap limit ${heap} MB"
+
 pause=2
 while :; do
   node railway/prepare.mjs &
   child=$!
   wait "$child" || exit 1
   started=$(date +%s)
-  (cd packages/core && NODE_ENV=production exec node .) &
+  (cd packages/core && NODE_ENV=production NODE_OPTIONS="$logto_node_options" exec node .) &
   child=$!
   wait "$child"
   code=$?
