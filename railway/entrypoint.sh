@@ -17,6 +17,18 @@ stop() {
 }
 trap stop TERM INT
 
+# LOGTO_MEMORY_LOG_SECONDS=60 prints the container's memory every minute: what Logto itself holds
+# (anon), the file cache Railway's graph also counts, and how often the container reached its
+# limit. Railway slows a full container down (memory.high, 7/8 of the limit) before it kills a process.
+if [ -n "${LOGTO_MEMORY_LOG_SECONDS:-}" ] && [ -r /sys/fs/cgroup/memory.stat ]; then
+  (while sleep "$LOGTO_MEMORY_LOG_SECONDS"; do
+    awk -v cur="$(cat /sys/fs/cgroup/memory.current)" -v peak="$(cat /sys/fs/cgroup/memory.peak 2>/dev/null || echo 0)" \
+        -v ev="$(tr '\n' ' ' < /sys/fs/cgroup/memory.events)" \
+      '$1=="anon"{a=$2} $1=="file"{f=$2} END{printf "[railway] memory MB: current %d, peak %d, anon %d, file cache %d; events: %s\n", cur/1048576, peak/1048576, a/1048576, f/1048576, ev}' \
+      /sys/fs/cgroup/memory.stat
+  done) &
+fi
+
 pause=2
 while :; do
   node railway/prepare.mjs &
