@@ -272,6 +272,9 @@ const main = async () => {
         await remember('admin_password', await hash(password));
         log('administrator created; the Console is sign-in only from now on');
       } else {
+        // Upstream closes the Console's sign-up right after it creates the first account. Make
+        // sure that happened, also when a redeploy cut the first start short at that moment.
+        await db.query("update sign_in_experiences set sign_in_mode = 'SignIn' where tenant_id = 'admin' and sign_in_mode <> 'SignIn'");
         // A new ADMIN_PASSWORD in Railway resets the administrator's password at this start. A
         // password changed in the Console stays, as long as ADMIN_PASSWORD stays the same.
         const applied = await remembered('admin_password');
