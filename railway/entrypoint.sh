@@ -43,6 +43,7 @@ if [ -z "$heap" ]; then
   esac
 fi
 logto_node_options="--max-old-space-size=$heap ${NODE_OPTIONS:-}"
+[ -n "${LOGTO_MEMORY_LOG_SECONDS:-}" ] && logto_node_options="--require /etc/logto/railway/memlog.cjs $logto_node_options"
 echo "[railway] Logto heap limit ${heap} MB"
 
 pause=2
