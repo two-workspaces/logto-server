@@ -3,6 +3,12 @@
 const seconds = Number(process.env.LOGTO_MEMORY_LOG_SECONDS);
 if (seconds > 0 && require('node:worker_threads').isMainThread) {
   const mb = (n) => Math.round(n / 1048576);
+  const read = (f) => { try { return require('node:fs').readFileSync(f, 'utf8').trim(); } catch { return '?'; } };
+  console.log(`[railway] kernel ${read('/proc/sys/kernel/osrelease')}, transparent huge pages: ${read('/sys/kernel/mm/transparent_hugepage/enabled')}, defrag: ${read('/sys/kernel/mm/transparent_hugepage/defrag')}`);
+  setInterval(() => {
+    const r = read('/proc/self/smaps_rollup').split('\n').filter((l) => /^(Rss|Anonymous|AnonHugePages|Private_Dirty|Swap):/.test(l)).map((l) => l.replace(/\s+/g, ' ').replace(' kB', 'k')).join(', ');
+    console.log(`[railway] smaps: ${r}`);
+  }, seconds * 1000).unref();
   setInterval(() => {
     const m = process.memoryUsage();
     const h = require('node:v8').getHeapStatistics();
