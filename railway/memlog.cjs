@@ -6,6 +6,6 @@ if (seconds > 0 && require('node:worker_threads').isMainThread) {
   setInterval(() => {
     const m = process.memoryUsage();
     const h = require('node:v8').getHeapStatistics();
-    console.log(`[railway] node MB: rss ${mb(m.rss)}, heap used ${mb(m.heapUsed)} of ${mb(m.heapTotal)} (limit ${mb(h.heap_size_limit)}), external ${mb(m.external)}, array buffers ${mb(m.arrayBuffers)}, handles ${process._getActiveHandles().length}`);
+    console.log(`[railway] node MB: rss ${mb(m.rss)}, heap used ${mb(m.heapUsed)} of ${mb(m.heapTotal)} (limit ${mb(h.heap_size_limit)}), external ${mb(m.external)}, array buffers ${mb(m.arrayBuffers)}, handles ${process._getActiveHandles().length}, threads ${require('node:fs').readdirSync('/proc/self/task').length}, cpus ${require('node:os').availableParallelism()}`);
   }, seconds * 1000).unref();
 }
