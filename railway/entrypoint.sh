@@ -29,20 +29,19 @@ if [ -n "${LOGTO_MEMORY_LOG_SECONDS:-}" ] && [ -r /sys/fs/cgroup/memory.stat ]; 
   done) &
 fi
 
-# Node sizes its heap by the machine, not by what Logto needs, and collects garbage late: under
-# sign-in load Logto's memory climbed past 1.2 GB with no limit, and at a 0.5 GB limit it filled
-# the container until Railway throttled it and restarted it. A heap of 40% of the service's memory
-# (176 MB to 1 GB; 512 MB with no limit) kept it at about 0.3 GB at 0.5 GB with the same throughput.
-# LOGTO_HEAP_MB sets it by hand.
+# Node sizes its heap by the machine, not by what Logto needs, and collects garbage late. The
+# JavaScript heap is held to 45% of the service's memory (192 MB to 1 GB; 512 MB with no limit),
+# which leaves room for the rest of the process at 0.5 GB. LOGTO_HEAP_MB sets it by hand.
+# railway/wasm-gc.cjs frees the memory of password checks, which Node doesn't count (see there).
 heap=${LOGTO_HEAP_MB:-}
 if [ -z "$heap" ]; then
   limit=$(cat /sys/fs/cgroup/memory.max 2>/dev/null || echo max)
   case "$limit" in
     ''|max) heap=512 ;;
-    *) heap=$(( limit / 1048576 * 2 / 5 )); [ "$heap" -lt 176 ] && heap=176; [ "$heap" -gt 1024 ] && heap=1024 ;;
+    *) heap=$(( limit / 1048576 * 9 / 20 )); [ "$heap" -lt 192 ] && heap=192; [ "$heap" -gt 1024 ] && heap=1024 ;;
   esac
 fi
-logto_node_options="--max-old-space-size=$heap ${NODE_OPTIONS:-}"
+logto_node_options="--require /etc/logto/railway/wasm-gc.cjs --max-old-space-size=$heap ${NODE_OPTIONS:-}"
 [ -n "${LOGTO_MEMORY_LOG_SECONDS:-}" ] && logto_node_options="--require /etc/logto/railway/memlog.cjs $logto_node_options"
 echo "[railway] Logto heap limit ${heap} MB"
 
