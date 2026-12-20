@@ -1,0 +1,8 @@
+{
+  "name": "Logto",
+  "short_name": "Logto Server",
+  "description": "Auth0 alternative: OIDC sign-in, SSO, MFA and roles for your apps, Postgres",
+  "category": "Authentication",
+  "image": "https://raw.githubusercontent.com/two-workspaces/logto-server/main/icon.svg",
+  "id": "c6c6b121-c85e-4979-951b-689d410ce371"
+}

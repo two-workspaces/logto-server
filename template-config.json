@@ -1,0 +1,206 @@
+{
+  "buckets": {},
+  "services": {
+    "d9d0bff3-2fdc-465f-a427-25f725c34e6f": {
+      "icon": "https://raw.githubusercontent.com/two-workspaces/logto-server/main/icon.svg",
+      "name": "Logto",
+      "build": {
+        "dockerfilePath": "Dockerfile"
+      },
+      "source": {
+        "repo": "https://github.com/two-workspaces/logto-server",
+        "rootDirectory": null
+      },
+      "deploy": {
+        "startCommand": null,
+        "healthcheckPath": "/oidc/.well-known/openid-configuration",
+        "restartPolicyType": "ON_FAILURE",
+        "restartPolicyMaxRetries": 10
+      },
+      "volumeMounts": {},
+      "networking": {
+        "serviceDomains": {
+          "<hasDomain>:3001": {
+            "port": 3001
+          }
+        },
+        "tcpProxies": {}
+      },
+      "variables": {
+        "PORT": {
+          "defaultValue": "3001",
+          "description": "Port Logto listens on; leave it at 3001.",
+          "isOptional": false
+        },
+        "LOGTO_ROLE": {
+          "defaultValue": "core",
+          "description": "This service serves your apps' sign-in (OIDC/OAuth) and the Management API; leave as is.",
+          "isOptional": false
+        },
+        "ENDPOINT": {
+          "defaultValue": "https://${{RAILWAY_PUBLIC_DOMAIN}}",
+          "description": "Address your apps use for sign-in. Set it to https://your-domain when you add a custom domain to this service.",
+          "isOptional": false
+        },
+        "ADMIN_ENDPOINT": {
+          "defaultValue": "${{Console.ADMIN_ENDPOINT}}",
+          "description": "Address of the Admin Console, taken from the Console service; leave as is.",
+          "isOptional": false
+        },
+        "DB_URL": {
+          "defaultValue": "${{Postgres.DATABASE_URL}}",
+          "description": "Connection to the bundled Postgres; leave as is.",
+          "isOptional": false
+        },
+        "SECRET_VAULT_KEK": {
+          "defaultValue": "${{secret(43, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")}}",
+          "description": "Generated key that encrypts the tokens Logto keeps for social and SSO sign-ins. Keep it: a new value makes the stored ones unreadable.",
+          "isOptional": false
+        },
+        "RAILWAY_HEALTHCHECK_TIMEOUT_SEC": {
+          "defaultValue": "600",
+          "description": "Time for the first boot to create the database.",
+          "isOptional": false
+        },
+        "RAILWAY_DEPLOYMENT_DRAINING_SECONDS": {
+          "defaultValue": "30",
+          "description": "Time for running requests to finish before a redeploy stops Logto.",
+          "isOptional": false
+        }
+      }
+    },
+    "e75a5f13-7dad-4f2f-91a5-4c96a5b05887": {
+      "icon": "https://raw.githubusercontent.com/two-workspaces/logto-server/main/icon.svg",
+      "name": "Console",
+      "build": {
+        "dockerfilePath": "Dockerfile"
+      },
+      "source": {
+        "repo": "https://github.com/two-workspaces/logto-server",
+        "rootDirectory": null
+      },
+      "deploy": {
+        "startCommand": null,
+        "healthcheckPath": "/oidc/.well-known/openid-configuration",
+        "restartPolicyType": "ON_FAILURE",
+        "restartPolicyMaxRetries": 10
+      },
+      "volumeMounts": {},
+      "networking": {
+        "serviceDomains": {
+          "<hasDomain>:3001": {
+            "port": 3001
+          }
+        },
+        "tcpProxies": {}
+      },
+      "variables": {
+        "PORT": {
+          "defaultValue": "3001",
+          "description": "Port Logto listens on; leave it at 3001.",
+          "isOptional": false
+        },
+        "LOGTO_ROLE": {
+          "defaultValue": "console",
+          "description": "This service serves the Admin Console; leave as is.",
+          "isOptional": false
+        },
+        "ENDPOINT": {
+          "defaultValue": "${{Logto.ENDPOINT}}",
+          "description": "Address your apps use for sign-in, taken from the Logto service; leave as is.",
+          "isOptional": false
+        },
+        "ADMIN_ENDPOINT": {
+          "defaultValue": "https://${{RAILWAY_PUBLIC_DOMAIN}}",
+          "description": "Address of the Admin Console. Set it to https://your-domain when you add a custom domain to this service.",
+          "isOptional": false
+        },
+        "ADMIN_USERNAME": {
+          "defaultValue": "admin_${{secret(6, \"abcdefghijklmnopqrstuvwxyz0123456789\")}}",
+          "description": "Username of the Console administrator, created on the first boot.",
+          "isOptional": false
+        },
+        "ADMIN_PASSWORD": {
+          "defaultValue": "${{secret(24, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")}}",
+          "description": "Password of the Console administrator. Change it here later to reset a forgotten one.",
+          "isOptional": false
+        },
+        "DB_URL": {
+          "defaultValue": "${{Postgres.DATABASE_URL}}",
+          "description": "Connection to the bundled Postgres; leave as is.",
+          "isOptional": false
+        },
+        "SECRET_VAULT_KEK": {
+          "defaultValue": "${{Logto.SECRET_VAULT_KEK}}",
+          "description": "Same key as the Logto service; leave as is.",
+          "isOptional": false
+        },
+        "RAILWAY_HEALTHCHECK_TIMEOUT_SEC": {
+          "defaultValue": "600",
+          "description": "Time for the first boot to create the database and the administrator.",
+          "isOptional": false
+        },
+        "RAILWAY_DEPLOYMENT_DRAINING_SECONDS": {
+          "defaultValue": "30",
+          "description": "Time for running requests to finish before a redeploy stops the Console.",
+          "isOptional": false
+        }
+      }
+    },
+    "81f3dafb-bc97-4743-9405-802ca49f6ddc": {
+      "icon": "https://devicons.railway.com/i/postgresql.svg",
+      "name": "Postgres",
+      "build": {},
+      "source": {
+        "image": "postgres:18.7-alpine"
+      },
+      "deploy": {
+        "requiredMountPath": "/var/lib/postgresql/data",
+        "restartPolicyType": "ON_FAILURE",
+        "restartPolicyMaxRetries": 10,
+        "startCommand": "/bin/sh -c 'm=$(cat /sys/fs/cgroup/memory.max 2>/dev/null); case \"$m\" in \"\"|max) m=8000000000;; esac; sb=$((m / 1048576 / 8)); [ $sb -gt 128 ] && sb=128; [ $sb -lt 32 ] && sb=32; exec docker-entrypoint.sh postgres -c shared_buffers=${sb}MB -c max_wal_size=256MB'"
+      },
+      "volumeMounts": {
+        "50806277-5dff-4b12-982e-61faa71b074d": {
+          "mountPath": "/var/lib/postgresql/data"
+        }
+      },
+      "networking": {
+        "serviceDomains": {},
+        "tcpProxies": {}
+      },
+      "variables": {
+        "POSTGRES_USER": {
+          "defaultValue": "postgres",
+          "description": "Database user; leave as is.",
+          "isOptional": false
+        },
+        "POSTGRES_PASSWORD": {
+          "defaultValue": "${{secret(32, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")}}",
+          "description": "Generated database password. Set when the volume is empty; changing it here later doesn't change the database.",
+          "isOptional": false
+        },
+        "POSTGRES_DB": {
+          "defaultValue": "logto",
+          "description": "Database name; leave as is.",
+          "isOptional": false
+        },
+        "PGDATA": {
+          "defaultValue": "/var/lib/postgresql/data/pgdata",
+          "description": "Data directory on the volume; leave as is.",
+          "isOptional": false
+        },
+        "DATABASE_URL": {
+          "defaultValue": "postgresql://${{POSTGRES_USER}}:${{POSTGRES_PASSWORD}}@${{RAILWAY_PRIVATE_DOMAIN}}:5432/${{POSTGRES_DB}}",
+          "description": "Connection URL on the private network; leave as is.",
+          "isOptional": false
+        },
+        "RAILWAY_DEPLOYMENT_DRAINING_SECONDS": {
+          "defaultValue": "60",
+          "description": "Time for Postgres to shut down cleanly.",
+          "isOptional": false
+        }
+      }
+    }
+  }
+}
