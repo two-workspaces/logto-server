@@ -2,7 +2,7 @@
 
 [![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/logto-server?referralCode=sLjDXb&utm_medium=integration&utm_source=button&utm_campaign=logto-server)
 
-[Logto](https://github.com/logto-io/logto) is an open-source identity platform, an alternative to Auth0: sign-in and sign-up pages, OIDC and OAuth 2.1 for your apps, social and enterprise SSO, multi-factor sign-in, organizations, and roles for your APIs. This template runs the official Logto 1.47.0 image with its own Postgres, creates your administrator before anyone can reach the Admin Console, and keeps sign-up closed until you open it.
+[Logto](https://github.com/logto-io/logto) is an open-source identity platform, an alternative to Auth0: sign-in and sign-up pages, OIDC and OAuth 2.1 for your apps, social and enterprise SSO, multi-factor sign-in, organizations, and roles for your APIs. This template runs the official Logto 1.47.0 image, on a security-patched Node.js, with its own Postgres, creates your administrator before anyone can reach the Admin Console, and keeps sign-up closed until you open it.
 
 ## About Hosting Logto
 

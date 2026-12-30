@@ -1,6 +1,18 @@
 # Logto from its official image, pinned, with a thin start script for Railway.
 # Bump the tag to upgrade: database alterations run on the next boot (railway/prepare.mjs).
+
+# Only for its node binary, see below. Keep it on the Alpine release of Logto's image.
+FROM node:26.15.1-alpine3.25 AS node
+
 FROM svhd/logto:1.47.0
+
+# Logto 1.47.0 ships Node 26.14.0. In every Node 26 before 26.15.1 a JSON body can corrupt the
+# server's memory and run code (CVE-2026-143945), and Logto reads JSON from people who haven't
+# signed in, so the official 26.15.1 binary replaces it. Drop this step and the node stage above
+# once Logto's own image has Node 26.15.1 or newer (`node --version` in it).
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+ENV NODE_VERSION=26.15.1
+RUN test "$(node --version)" = "v$NODE_VERSION"
 
 COPY railway/ /etc/logto/railway/
 
